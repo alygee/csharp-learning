@@ -28,6 +28,10 @@ packages/
 # Logs
 *.log
 
+# Локальный журнал книг
+/books.json
+/books.json.tmp
+
 # OS files
 .DS_Store
 Thumbs.db
