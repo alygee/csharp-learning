@@ -29,8 +29,8 @@ packages/
 *.log
 
 # Локальный журнал книг
-/books.json
-/books.json.tmp
+books.json
+books.json.tmp
 
 # OS files
 .DS_Store

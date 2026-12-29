@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace ReadingTracker;
+namespace Backend;
 
 public sealed class ReadingLog
 {
@@ -26,22 +26,35 @@ public sealed class ReadingLog
 
     public event EventHandler<ReadBook>? BookAdded;
 
-    public IReadOnlyList<ReadBook> Books => this._books.AsReadOnly();
+    public IReadOnlyList<ReadBook> Books
+    {
+        get
+        {
+            lock (this._books)
+            {
+                return this._books.ToArray();
+            }
+        }
+    }
 
-    public void AddBook(string title, string author)
+    public ReadBook AddBook(string title, string author)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
         ArgumentException.ThrowIfNullOrWhiteSpace(author);
 
         ReadBook book = new(title.Trim(), author.Trim(), DateOnly.FromDateTime(DateTime.Today));
-        List<ReadBook> updated = new(this._books) { book };
+        lock (this._books)
+        {
+            List<ReadBook> updated = new(this._books) { book };
 
-        // shortcut: Одновременный запуск не поддерживается, добавить блокировку при многопользовательской работе.
-        string temporaryPath = this._path + ".tmp";
-        File.WriteAllText(temporaryPath, JsonSerializer.Serialize(updated));
-        File.Move(temporaryPath, this._path, true);
+            // shortcut: Несколько процессов с одним файлом не поддерживаются, добавить межпроцессную блокировку при таком запуске.
+            string temporaryPath = this._path + ".tmp";
+            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(updated));
+            File.Move(temporaryPath, this._path, true);
+            this._books.Add(book);
+        }
 
-        this._books.Add(book);
         this.BookAdded?.Invoke(this, book);
+        return book;
     }
 }

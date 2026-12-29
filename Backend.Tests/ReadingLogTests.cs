@@ -1,7 +1,7 @@
-using ReadingTracker;
+using Backend;
 using Xunit;
 
-namespace ReadingTracker.Tests;
+namespace Backend.Tests;
 
 public sealed class ReadingLogTests
 {
@@ -52,6 +52,28 @@ public sealed class ReadingLogTests
 
             Assert.Throws<InvalidDataException>(() => new ReadingLog(path));
             Assert.Equal("[null]", File.ReadAllText(path));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ConcurrentAdds_AreAllSaved()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+        Directory.CreateDirectory(directory);
+
+        try
+        {
+            string path = Path.Combine(directory, "books.json");
+            ReadingLog log = new(path);
+
+            Parallel.For(0, 20, index => log.AddBook($"Книга {index}", "Автор"));
+
+            Assert.Equal(20, log.Books.Count);
+            Assert.Equal(20, new ReadingLog(path).Books.Count);
         }
         finally
         {
